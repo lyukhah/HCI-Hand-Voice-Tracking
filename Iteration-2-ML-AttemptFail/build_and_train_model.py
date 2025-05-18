@@ -46,8 +46,8 @@ def main():
     all_data = []
     all_labels = []
 
-    CAPTURE_DURATION = 5  # seconds to capture frames per gesture
-    FRAMES_TO_CAPTURE = 50  # approximate frames
+    CAPTURE_DURATION = 10  # seconds to capture frames per gesture
+    FRAMES_TO_CAPTURE = 200  # approximate frames
 
     for gesture in GESTURES:
         captured_frames = 0
