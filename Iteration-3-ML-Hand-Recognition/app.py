@@ -18,7 +18,7 @@ with open('model/gesture_identifier/gesture_labels.csv', encoding='utf-8-sig') a
 
 # MediaPipe Hands
 mp_hands = mp.solutions.hands
-hands = mp_hands.Hands(max_num_hands=2, min_detection_confidence=0.7, min_tracking_confidence=0.5)
+hands = mp_hands.Hands(max_num_hands=1, min_detection_confidence=0.7, min_tracking_confidence=0.5)
 mp_drawing = mp.solutions.drawing_utils
 
 
@@ -66,12 +66,21 @@ def draw_gesture_confidences(image, labels, confidence_values, top_left=(10, 30)
         position = (top_left[0], top_left[1] + i * line_height)
         cv.putText(image, text, position, cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
 
+# Helper for pinch gap calculations
+def getPinchGap(thumb_tip, index_tip, image_shape):
+    image_width, image_height = image_shape[1], image_shape[0]
+    x1, y1 = int(thumb_tip.x * image_width), int(thumb_tip.y * image_height)
+    x2, y2 = int(index_tip.x * image_width), int(index_tip.y * image_height)
+    return np.linalg.norm(np.array([x2 - x1, y2 - y1]))
+
 
 
 # Start camera
 cap = cv.VideoCapture(0)
 
-previous_y = None
+prev_fist_y = None
+prev_fist_x = None
+prev_pinch_gap = None
 yScrollFactor = 0.1
 xScrollFactor = 0.1
 
@@ -104,20 +113,60 @@ while True:
 
             # Close 'ed fist for scrolling
             if gesture_name == "Fist":
-                if previous_y is not None:
-                    delta = coordinates[1] - previous_y
+                if prev_fist_y is not None:
+                    delta_y = coordinates[1] - prev_fist_y
 
-                    if delta < -10:  # Moved up
-                        pyautogui.scroll(delta * yScrollFactor)
+                    if delta_y < -10:  # Moved up
+                        pyautogui.scroll(delta_y * yScrollFactor)
                         print("Fist moved up — now scrolling down")
 
-                    elif delta > 10:  # Moved down
-                        pyautogui.scroll(delta * yScrollFactor)
+                    elif delta_y > 10:  # Moved down
+                        pyautogui.scroll(delta_y * yScrollFactor)
                         print("Fist moved down — now scrolling up")
                 
-                previous_y = coordinates[1]  # Update for next frame
+                if prev_fist_x is not None:
+                    delta_x = coordinates[0] - prev_fist_x
+
+                    if delta_x < -10:  # Moved left
+                        pyautogui.hscroll(delta_x * xScrollFactor)
+                        print("Fist moved left — now scrolling left")
+
+                    elif delta_x > 10:  # Moved right
+                        pyautogui.hscroll(delta_x * xScrollFactor)
+                        print("Fist moved right — now scrolling right")
+
+                prev_fist_y = coordinates[1]  # Update for next frame (y)
+                prev_fist_x = coordinates[0]  # Update for next frame (x)
             else:
-                previous_y = None  # Reset when no fist
+                prev_fist_y = None  # Reset when no fist
+                prev_fist_x = None
+
+
+            # Pinch catch for zooming
+            if gesture_name == "Pinch":
+
+                thumb_tip = hand_landmarks.landmark[4]
+                index_tip = hand_landmarks.landmark[8]
+                pinch_gap = getPinchGap(thumb_tip, index_tip, frame.shape)
+                print(pinch_gap)
+
+                if prev_pinch_gap is not None:
+                    delta = pinch_gap - prev_pinch_gap
+
+                    if delta < -50:  # Pinch (fingers moved together)
+                        pyautogui.hotkey('command', '-')
+                        print("Pinched, zooming out")
+
+                    elif delta > 50:  # Reverse Pinch (fingers moved appart)
+                        pyautogui.hotkey('command', '+')
+                        print("Pinched, zooming in")
+
+                    
+
+                    
+                prev_pinch_gap = pinch_gap
+            else:
+                prev_pinch_gap = None  # Reset when not pinching
 
 
 
