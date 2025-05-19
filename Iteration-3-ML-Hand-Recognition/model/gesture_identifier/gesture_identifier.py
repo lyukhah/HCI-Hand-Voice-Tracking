@@ -4,10 +4,10 @@ import numpy as np
 import tensorflow as tf
 
 
-class KeyPointClassifier(object):
+class GestureIdentifier(object):
     def __init__(
         self,
-        model_path='model/keypoint_classifier/keypoint_classifier.tflite',
+        model_path='model/gesture_identifier/gesture_identifier.tflite',
         num_threads=1,
     ):
         self.interpreter = tf.lite.Interpreter(model_path=model_path,

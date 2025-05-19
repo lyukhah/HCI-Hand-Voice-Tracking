@@ -1,1 +1,1 @@
-from model.keypoint_classifier.keypoint_classifier import KeyPointClassifier
+from model.gesture_identifier.gesture_identifier import GestureIdentifier

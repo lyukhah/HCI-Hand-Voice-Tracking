@@ -21,7 +21,7 @@ history_length = 16
 point_history = deque(maxlen=history_length)
 
 # Load CSV paths
-keypoint_csv_path = 'model/keypoint_classifier/keypoint.csv'
+keypoint_csv_path = 'model/gesture_identifier/keypoints.csv'
 
 # Initialize variables
 mode = 0  # 0: normal, 1–9: record gesture ID

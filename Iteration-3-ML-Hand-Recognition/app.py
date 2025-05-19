@@ -3,7 +3,7 @@
 import cv2 as cv
 import numpy as np
 import mediapipe as mp
-from model import KeyPointClassifier
+from model import GestureIdentifier
 import csv
 import itertools
 
@@ -11,8 +11,8 @@ import itertools
 import pyautogui
 
 # Load keypoint classifier and labels
-classifier = KeyPointClassifier()
-with open('model/keypoint_classifier/gesture_labels.csv', encoding='utf-8-sig') as f:
+classifier = GestureIdentifier()
+with open('model/gesture_identifier/gesture_labels.csv', encoding='utf-8-sig') as f:
     labels = [row[0] for row in csv.reader(f)]
 
 
