@@ -1,3 +1,5 @@
+# pip install opencv-python numpy mediapipe pyautogui
+
 import cv2 as cv
 import numpy as np
 import mediapipe as mp
@@ -5,9 +7,12 @@ from model import KeyPointClassifier
 import csv
 import itertools
 
+# User interface controll libs
+import pyautogui
+
 # Load keypoint classifier and labels
 classifier = KeyPointClassifier()
-with open('model/keypoint_classifier/keypoint_classifier_label.csv', encoding='utf-8-sig') as f:
+with open('model/keypoint_classifier/gesture_labels.csv', encoding='utf-8-sig') as f:
     labels = [row[0] for row in csv.reader(f)]
 
 
@@ -48,6 +53,11 @@ def draw_gesture_info(image, hand_landmarks, image_shape, gesture_name):
     text_pos = (x_min, y_min - 10 if y_min - 10 > 10 else y_min + 20)
     cv.putText(image, gesture_name, text_pos, cv.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
 
+    # Return centre of bounding box for dynamic gesture processing
+    centre_x = (x_min + x_max) // 2
+    centre_y = (y_min + y_max) // 2
+    return (centre_x, centre_y)
+
 
 def draw_gesture_confidences(image, labels, confidence_values, top_left=(10, 30), line_height=25):
     sorted_items = sorted(zip(labels, confidence_values), key=lambda x: x[1], reverse=True)
@@ -60,6 +70,11 @@ def draw_gesture_confidences(image, labels, confidence_values, top_left=(10, 30)
 
 # Start camera
 cap = cv.VideoCapture(0)
+
+previous_y = None
+yScrollFactor = 0.1
+xScrollFactor = 0.1
+
 
 # Main loop
 while True:
@@ -79,10 +94,32 @@ while True:
             gesture_id = classifier(preprocessed)
             gesture_name = labels[gesture_id]
 
-            # Display box, landmarks and gesture text
+            # Display box, landmarks and gesture text, get gesture coords for dynamic gesture processing
             mp_drawing.draw_landmarks(debug_image, hand_landmarks, mp_hands.HAND_CONNECTIONS)
-            draw_gesture_info(debug_image, hand_landmarks, frame.shape, gesture_name)
+            coordinates = draw_gesture_info(debug_image, hand_landmarks, frame.shape, gesture_name)
             draw_gesture_confidences(debug_image, labels, confidence)
+
+
+            # Case catch for gestures and movement
+
+            # Close 'ed fist for scrolling
+            if gesture_name == "Fist":
+                if previous_y is not None:
+                    delta = coordinates[1] - previous_y
+
+                    if delta < -10:  # Moved up
+                        pyautogui.scroll(delta * yScrollFactor)
+                        print("Fist moved up — now scrolling down")
+
+                    elif delta > 10:  # Moved down
+                        pyautogui.scroll(delta * yScrollFactor)
+                        print("Fist moved down — now scrolling up")
+                
+                previous_y = coordinates[1]  # Update for next frame
+            else:
+                previous_y = None  # Reset when no fist
+
+
 
 
     cv.imshow('Gesture Recognition', debug_image)
