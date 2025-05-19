@@ -1,3 +1,4 @@
+# pip install opencv-python mediapipe numpy
 import cv2
 import csv
 import copy
@@ -34,14 +35,12 @@ capture_count = 0
 
 while cap.isOpened():
     key = cv2.waitKey(10)
-    if key == 27:  # ESC to quit
-        break
-    if ord('1') <= key <= ord('9'):
-        number = key - ord('0')  # Set label to number
+    if 48 <= key <= 57:  # ASCII codes for '0' to '9'
+        number = key - ord('0') # convert to number value again
         mode = 1
-    if key == ord('0'):
-        mode = 0
-        number = -1
+    elif key == 27:  # ESC to quit
+        break
+
 
     ret, image = cap.read()
     if not ret:
