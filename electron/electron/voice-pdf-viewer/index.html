@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Voice Viewer</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: white;
+      color: black;
+      padding: 20px;
+    }
+    #toolbar {
+      margin-bottom: 20px;
+    }
+    #status {
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    #viewer {
+      width: 100%;
+      height: 80vh;
+      object-fit: contain;
+    }
+  </style>
+</head>
+<body>
+  <h1>📄 Voice-Controlled Viewer</h1>
+  <div id="toolbar">
+    <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png">
+    <button id="startListening">🔊 Start Listening</button>
+    <p id="status">Status: Idle</p>
+  </div>
+
+  <embed id="viewer" src="sample.pdf" type="application/pdf">
+
+  <script src="renderer.js"></script>
+</body>
+</html>
+
