@@ -99,10 +99,10 @@ class GestureController:
         if gesture_name == "Fist":
             
             if self.prev_fist_y is not None:
-                dy = coordinates[1] - self.prev_fist_y
-                if abs(dy) > 1 or abs(dy) < -1:
-                    pyautogui.scroll(dy  * 0.1)
-                    print("Fist moved — scrolling")
+                dy = int(coordinates[1] - self.prev_fist_y)
+                if abs(dy) >= 1:
+                    pyautogui.scroll(dy)
+                    print("Fist moved — scrolling") 
                     
             self.prev_fist_y = coordinates[1]
         else:
@@ -113,10 +113,9 @@ class GestureController:
             pointer_x = int(hand_landmarks.landmark[8].x * image_shape[1])
 
             if self.prev_pointer_x is not None:
-                dx = pointer_x - self.prev_pointer_x
-                if abs(dx) > 1 or abs(dx) < -1:
-                    print(dx)
-                    pyautogui.hscroll(dx)
+                dx = int(pointer_x - self.prev_pointer_x)
+                if abs(dx) >= 5:
+                    pyautogui.hscroll(int(dx))
                     print("Swipe detected — horizontal scroll")
 
             self.prev_pointer_x = pointer_x
@@ -150,4 +149,3 @@ class GestureController:
 if __name__ == "__main__":
     controller = GestureController()
     controller.run()
-            
