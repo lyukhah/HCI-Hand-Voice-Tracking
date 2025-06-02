@@ -13,6 +13,7 @@ import pyautogui
 # Load keypoint classifier and labels
 classifier = GestureIdentifier()
 with open('model/gesture_identifier/gesture_labels.csv', encoding='utf-8-sig') as f:
+    
     labels = [row[0] for row in csv.reader(f)]
 
 

@@ -8,9 +8,8 @@ import shutil
 import tkinter as tk
 from tkinter import ttk
 import subprocess
+import sys
 
-
-os
 recognised_text = ""
 current_path = r"/Users/gregchapman/mocDocs"
 clipboard = None
@@ -110,17 +109,17 @@ def handle_command(cmd):
                 try:
                     # Open the file and track the process if possible
                     if platform.system() == "Windows":
-                        # Using os.startfile doesn't return process, so use subprocess instead
                         proc = subprocess.Popen(["cmd", "/c", "start", "", path], shell=True)
                         opened_files[target.lower()] = proc
-                    else:
-                        # For other OSes, fallback to os.startfile or equivalent
-                        os.startfile(path)
-                        opened_files[target.lower()] = None  # No process handle
+                    else:  # macOS or other OS fallback
+                        proc = subprocess.Popen(["open", path])
+                        opened_files[target.lower()] = proc
                     print(f"Opened '{os.path.basename(path)}'")
 
+                    # Instead of hardcoding executable, use current Python interpreter
+                    python_exec = sys.executable
                     # Open handTrack for gesture controls
-                    subprocess.run(["python3", "./handTracking/iteration-3-ML-Hand-Recognition/app.py"])  # or "python3" on some systems
+                    subprocess.Popen([python_exec, "../handTracking/iteration-3-ML-Hand-Recognition/app.py"])
 
                     
                     
@@ -230,13 +229,14 @@ def webcam_loop():
     cv2.destroyAllWindows()
 
 
-# ✅ Run GUI loop in a separate thread
-gui_thread = threading.Thread(target=gui.mainloop, daemon=True)
-gui_thread.start()
+if __name__ == "__main__":
+    # Start microphone listener in a thread
+    listener_thread = threading.Thread(target=listen_microphone, daemon=True)
+    listener_thread.start()
 
-# 🎤 Start microphone listener in another thread
-listener_thread = threading.Thread(target=listen_microphone, daemon=True)
-listener_thread.start()
+    # Start webcam loop in a thread
+    webcam_thread = threading.Thread(target=webcam_loop, daemon=True)
+    webcam_thread.start()
 
-# 📷 Run webcam loop in main thread
-webcam_loop()
+    # Start GUI loop in MAIN thread (this is important!)
+    gui.mainloop()
