@@ -6,6 +6,7 @@ import mediapipe as mp
 import itertools
 import csv
 import pyautogui
+import platform
 
 from model import GestureIdentifier  # Make sure model.py exists and works
 
@@ -110,15 +111,18 @@ class GestureController:
 
 
         if gesture_name == "Swipe":
-            pointer_x = int(hand_landmarks.landmark[8].x * image_shape[1])
+            if platform.system() == 'Darwin':
+                pointer_x = int(hand_landmarks.landmark[8].x * image_shape[1])
 
-            if self.prev_pointer_x is not None:
-                dx = int(pointer_x - self.prev_pointer_x)
-                if abs(dx) >= 5:
-                    pyautogui.hscroll(int(dx))
-                    print("Swipe detected — horizontal scroll")
+                if self.prev_pointer_x is not None:
+                    dx = int(pointer_x - self.prev_pointer_x)
+                    if abs(dx) >= 5:
+                        pyautogui.hscroll(int(dx))
+                        print("Swipe detected — horizontal scroll")
 
-            self.prev_pointer_x = pointer_x
+                self.prev_pointer_x = pointer_x
+            else:
+                print('Horizontal Scroll only on mac')
         else:
             self.prev_pointer_x = None
 
@@ -133,11 +137,18 @@ class GestureController:
             if self.prev_pinch_gap is not None:
                 delta = pinch_gap - self.prev_pinch_gap
                 if delta < -50:
-                    pyautogui.hotkey('command', '-')
+                    if platform.system() == 'Darwin':
+                        pyautogui.hotkey('command', '-')
+                    else:
+                        pyautogui.hotkey('ctrl', '-')
                     print("Pinched — zooming out")
                 elif delta > 50:
-                    pyautogui.hotkey('command', '+')
+                    if platform.system() == 'Darwin':
+                        pyautogui.hotkey('command', '+')
+                    else:
+                        pyautogui.hotkey('ctrl', '+')
                     print("Unpinched — zooming in")
+
 
             self.prev_pinch_gap = pinch_gap
         else:
