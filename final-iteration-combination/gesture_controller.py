@@ -27,7 +27,7 @@ class GestureController:
 
         # Dynamic gesture state
         self.prev_fist_y = None
-        self.prev_fist_x = None
+        self.prev_pointer_x = None
         self.prev_pinch_gap = None
         self.yScrollFactor = 0.1
         self.xScrollFactor = 0.1
@@ -52,7 +52,7 @@ class GestureController:
         else:
             # Reset states if no hands detected
             self.prev_fist_y = None
-            self.prev_fist_x = None
+            self.prev_pointer_x = None
             self.prev_pinch_gap = None
 
         return debug_image
@@ -92,26 +92,39 @@ class GestureController:
         x2, y2 = int(index_tip.x * w), int(index_tip.y * h)
         return np.linalg.norm(np.array([x2 - x1, y2 - y1]))
 
+
+
     def handle_gesture(self, gesture_name, coordinates, hand_landmarks, image_shape):
+        
         if gesture_name == "Fist":
+            
             if self.prev_fist_y is not None:
                 dy = coordinates[1] - self.prev_fist_y
-                if abs(dy) > 10:
-                    pyautogui.scroll(dy * self.yScrollFactor)
+                if abs(dy) > 1 or abs(dy) < -1:
+                    pyautogui.scroll(dy  * 0.1)
                     print("Fist moved — scrolling")
-
-            if self.prev_fist_x is not None:
-                dx = coordinates[0] - self.prev_fist_x
-                if abs(dx) > 10:
-                    pyautogui.hscroll(dx * self.xScrollFactor)
-                    print("Fist moved horizontally — scrolling")
-
+                    
             self.prev_fist_y = coordinates[1]
-            self.prev_fist_x = coordinates[0]
-
         else:
             self.prev_fist_y = None
-            self.prev_fist_x = None
+
+
+        if gesture_name == "Swipe":
+            pointer_x = int(hand_landmarks.landmark[8].x * image_shape[1])
+
+            if self.prev_pointer_x is not None:
+                dx = pointer_x - self.prev_pointer_x
+                if abs(dx) > 1 or abs(dx) < -1:
+                    print(dx)
+                    pyautogui.hscroll(dx)
+                    print("Swipe detected — horizontal scroll")
+
+            self.prev_pointer_x = pointer_x
+        else:
+            self.prev_pointer_x = None
+
+
+
 
         if gesture_name == "Pinch":
             thumb_tip = hand_landmarks.landmark[4]
@@ -131,39 +144,10 @@ class GestureController:
         else:
             self.prev_pinch_gap = None
 
-    def run(self):
-        cap = cv2.VideoCapture(0)
-        while True:
-            ret, frame = cap.read()
-            if not ret:
-                break
-
-            frame = cv2.flip(frame, 1)
-            debug_image = frame.copy()
-            image_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            results = self.hands.process(image_rgb)
-
-            if results.multi_hand_landmarks:
-                for hand_landmarks in results.multi_hand_landmarks:
-                    preprocessed = self.preprocess_landmarks(hand_landmarks, frame.shape)
-                    confidence = self.classifier.predict_confidence(preprocessed)
-                    gesture_id = self.classifier(preprocessed)
-                    gesture_name = self.labels[gesture_id]
-
-                    self.mp_drawing.draw_landmarks(debug_image, hand_landmarks, self.mp_hands.HAND_CONNECTIONS)
-                    coordinates = self.draw_gesture_info(debug_image, hand_landmarks, frame.shape, gesture_name)
-                    self.draw_gesture_confidences(debug_image, confidence)
-                    self.handle_gesture(gesture_name, coordinates, hand_landmarks, frame.shape)
-
-            cv2.imshow('Gesture Recognition', debug_image)
-            if cv2.waitKey(1) == 27:  # ESC to quit
-                break
-
-        cap.release()
-        cv2.destroyAllWindows()
 
 
 # Run directly as a script
 if __name__ == "__main__":
     controller = GestureController()
     controller.run()
+            

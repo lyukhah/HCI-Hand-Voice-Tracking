@@ -14,7 +14,7 @@ from gesture_controller import GestureController
 
 
 recognised_text = ""
-current_path = r"/Users/gregchapman/mocDocs"
+current_path = "mocDocs"
 clipboard = None
 back_stack = []
 forward_stack = []
@@ -90,8 +90,8 @@ def parse_command(text):
         return {"action": "go_forward"}
     elif text.startswith("delete "):
         return {"action": "delete", "target": text[7:].strip()}
-    elif text.startswith("close "):
-        return {"action": "close", "target": text[6:].strip()}
+    elif text.startswith("exit "):
+        return {"action": "exit", "target": text[6:].strip()}
     return {"action": None}
 
 
@@ -174,11 +174,11 @@ def handle_command(cmd):
             print(f"'{target}' not found.")
 
     elif action == "exit":
-        # Close the opened file if tracked
+        # Exit the opened file if tracked
         key = target.lower()
         proc = opened_files.get(key)
         if proc is None:
-            print(f"No tracked process for '{target}', trying to close by taskkill if Windows...")
+            print(f"No tracked process for '{target}', trying to exit by taskkill if Windows...")
             if platform.system() == "Windows":
                 # Attempt to kill process by name (exact filename)
                 # Escape quotes for safety
@@ -188,9 +188,21 @@ def handle_command(cmd):
                     subprocess.run(["taskkill", "/IM", filename, "/F"], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                     print(f"Closed '{target}'")
                 except subprocess.CalledProcessError:
-                    print(f"Could not find or close '{target}'.")
+                    print(f"Could not find or exit '{target}'.")
+
+            elif platform.system() == "Darwin":  # macOS
+                try:
+                    # Attempt to kill the app associated with the file type (e.g., Preview, TextEdit)
+                    # You could optionally tailor this by file extension
+                    app_name = "Preview"  # Default assumption; you might dynamically detect this
+                    subprocess.run(["pkill", "-x", app_name])
+                    print(f"Closed app '{app_name}' associated with '{target}'")
+                except Exception as e:
+                    print(f"Error closing '{target}' on macOS: {e}")
+
             else:
-                print("Close feature only supported with tracked processes on Windows.")
+                print("Unsupported OS for closing")
+
         else:
             # If we have a Popen object, try to terminate it
             try:
