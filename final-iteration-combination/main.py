@@ -1,4 +1,4 @@
-#pip install opencv-python speechrecognition pyaudio
+#pip install opencv-python speechrecognition pyaudio mediapipe pyautogui
 
 import cv2
 import speech_recognition as sr
@@ -22,7 +22,7 @@ forward_stack = []
 # Track opened files with their process info (filename -> Popen object)
 opened_files = {}
 
-# Setting up the GUI
+# Setting up the Tkinter GUI
 class FileExplorer(tk.Tk):
     def __init__(self, root_path):
         super().__init__()
@@ -62,7 +62,7 @@ if not stream.isOpened():
     exit()
 
 
-# 🔍 Case-insensitive search with base name matching
+#Case-insensitive search to check whether wehere base words heard match file names
 def find_item_case_insensitive(base_path, target_name):
     try:
         target_name_lower = target_name.lower()
@@ -77,11 +77,10 @@ def find_item_case_insensitive(base_path, target_name):
         print(f"[Error] Cannot access {base_path}: {e}")
     return None
 
-# 🎙️ Voice command parser
+#Voice command parser that identifies the command the user prompted
 def parse_command(text):
     text = text.lower().strip()
-    # Replace " dot " with "."
-    text = text.replace(" dot ", ".")
+    text = text.replace(" dot ", ".") # Replace " dot " with "." if user mentions the file type, ".jpeg"
     if text.startswith("open "):
         return {"action": "open", "target": text[5:].strip()}
     elif text == "go back":
@@ -104,7 +103,7 @@ def safe_refresh_on_command(new_path=None):
 
 
 
-# 🧠 Command executor
+#Processes that are to be executed based off
 def handle_command(cmd):
     global clipboard, current_path, back_stack, forward_stack, opened_files
     action = cmd.get("action")
@@ -120,13 +119,13 @@ def handle_command(cmd):
                 safe_refresh_on_command(current_path)
             else:
                 try:
-                    if platform.system() == "Windows":
+                    if platform.system() == "Windows": #platform is Windows
                         proc = subprocess.Popen(["cmd", "/c", "start", "", path], shell=True)
                         opened_files[target.lower()] = proc
-                    if platform.system() == "Darwin":  # macOS
+                    if platform.system() == "Darwin":  # platform is macOS
                         proc = subprocess.Popen(["open", path])
                         opened_files[target.lower()] = proc
-                    else:  # Linux or others
+                    else:  # platform is Linux or others
                         proc = subprocess.Popen(["xdg-open", path])
                         opened_files[target.lower()] = proc
 
@@ -180,8 +179,6 @@ def handle_command(cmd):
         if proc is None:
             print(f"No tracked process for '{target}', trying to exit by taskkill if Windows...")
             if platform.system() == "Windows":
-                # Attempt to kill process by name (exact filename)
-                # Escape quotes for safety
                 filename = f'"{target}"'
                 try:
                     # taskkill /IM "filename" /F
@@ -192,9 +189,7 @@ def handle_command(cmd):
 
             elif platform.system() == "Darwin":  # macOS
                 try:
-                    # Attempt to kill the app associated with the file type (e.g., Preview, TextEdit)
-                    # You could optionally tailor this by file extension
-                    app_name = "Preview"  # Default assumption; you might dynamically detect this
+                    app_name = "Preview"
                     subprocess.run(["pkill", "-x", app_name])
                     print(f"Closed app '{app_name}' associated with '{target}'")
                 except Exception as e:
@@ -204,7 +199,6 @@ def handle_command(cmd):
                 print("Unsupported OS for closing")
 
         else:
-            # If we have a Popen object, try to terminate it
             try:
                 proc.terminate()
                 proc.wait(timeout=5)
@@ -213,7 +207,7 @@ def handle_command(cmd):
             except Exception as e:
                 print(f"Error closing '{target}': {e}")
 
-# 🎧 Microphone listener
+#Microphone that tries to identify words being said
 def listen_microphone():
     global recognised_text
     recogniser = sr.Recognizer()
@@ -234,7 +228,7 @@ def listen_microphone():
             except sr.RequestError as e:
                 recognised_text = f"[Error: {e}]"
 
-# 🧵 Threads
+
 listener_thread = threading.Thread(target=listen_microphone, daemon=True)
 listener_thread.start()
 
@@ -263,5 +257,3 @@ gui.mainloop()
 # When GUI closes, release webcam and destroy OpenCV windows
 stream.release()
 cv2.destroyAllWindows()
-
-
