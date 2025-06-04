@@ -1,4 +1,4 @@
-#pip install opencv-python speechrecognition pyaudio mediapipe pyautogui
+#pip install opencv-python speechrecognition pyaudio mediapipe pyautogui tensorflow
 
 import cv2
 import speech_recognition as sr
@@ -27,7 +27,7 @@ class FileExplorer(tk.Tk):
     def __init__(self, root_path):
         super().__init__()
         self.title("📁 File Viewer")
-        self.geometry("600x400")
+        self.geometry("600x400+0+0")
         self.tree = ttk.Treeview(self)
         self.tree.heading("#0", text="Current Directory")
         self.tree.pack(fill="both", expand=True)
@@ -239,14 +239,24 @@ def webcam_loop():
     ret, frame = stream.read()
     if not ret or frame is None:
         print("Failed to grab frame")
-    else:
-        debug_image = gesture_controller.process_frame(frame)
-        cv2.putText(debug_image, recognised_text, (30, 50), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.8, (255, 0, 255), 2, cv2.LINE_AA)
-        cv2.imshow("Gesture Recognition + Webcam", debug_image)
+        gui.after(10, webcam_loop)
+        return
 
-    # Schedule next frame after 10ms
+    debug_image = gesture_controller.process_frame(frame)
+    cv2.putText(debug_image, recognised_text, (30, 50), cv2.FONT_HERSHEY_SIMPLEX,
+                0.8, (255, 0, 255), 2, cv2.LINE_AA)
+    cv2.imshow("Gesture Recognition + Webcam", debug_image)
+    cv2.moveWindow("Gesture Recognition + Webcam", 620, 0)  # Position right of Tkinter window
+
+
+    key = cv2.waitKey(10) & 0xFF
+    if key == ord('q') or key == 27:  # 'q' or ESC key
+        print("Exiting program via key press.")
+        gui.destroy()  # Close the Tkinter window
+        return  # Exit the loop
+
     gui.after(10, webcam_loop)
+
 
 # Start webcam loop via Tkinter
 gui.after(0, webcam_loop)
