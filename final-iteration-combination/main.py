@@ -55,7 +55,7 @@ class FileExplorer(tk.Tk):
 
 gui = FileExplorer(current_path)
 
-# 📍 Global state
+# Global state
 stream = cv2.VideoCapture(0)
 if not stream.isOpened():
     print("No stream displayed!")
@@ -207,7 +207,7 @@ def handle_command(cmd):
             except Exception as e:
                 print(f"Error closing '{target}': {e}")
 
-#Microphone that tries to identify words being said
+# Microphone that tries to identify words being said
 def listen_microphone():
     global recognised_text
     recogniser = sr.Recognizer()
